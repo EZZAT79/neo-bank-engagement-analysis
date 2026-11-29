@@ -2,16 +2,16 @@ SELECT
 user_id,
 DATE(created_date) AS transaction_date,
 ROUND(SUM(amount_usd),2)AS total_amount_usd,
--- 1 & 2: Count valid transactions per customer per day
+  -- total valid tx for this user on this day
 COUNT(transaction_id) AS total_valid_transactions,
 
--- 3: Count funding transactions separately (TOPUP + inbound TRANSFER)
+ --Count funding transactions separately (TOPUP + inbound TRANSFER)
 COUNT(CASE 
          WHEN transactions_type = 'TOPUP' 
           OR (transactions_type = 'TRANSFER' AND direction = 'INBOUND') 
          THEN transaction_id 
       END) AS funding_transactions_count,
--- 4: Count spending transactions separately (outbound CARD_PAYMENT)
+-- Count spending transactions separately (outbound CARD_PAYMENT)
 COUNT(CASE 
          WHEN transactions_type = 'CARD_PAYMENT' AND direction = 'OUTBOUND' 
          THEN transaction_id 
