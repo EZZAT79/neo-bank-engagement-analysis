@@ -1,29 +1,27 @@
 WITH
   Monthly_Aggregates AS (
-    -- STEP 1: Roll up daily activity to the monthly level
-    -- We pull from the intermediate daily activity table to get core engagement metrics.
+    -- Aggregate daily activity to the monthly level per user
     SELECT
       user_id,
       DATE_TRUNC(transaction_date, MONTH) AS activity_month,
       
-      -- Count unique days the user was active in this month
+     -- Count distinct days with activity
       COUNT(DISTINCT transaction_date) AS active_days_in_month,
       
-      -- Total volume of transactions
+      -- Total transaction volume for the month
       SUM(total_valid_transactions) AS monthly_transactions,
       
-      -- Time span between first and last transaction of the month
+     -- Span between first and last transaction in the month
       DATE_DIFF(MAX(transaction_date), MIN(transaction_date), DAY) AS days_spanned,
       
-      -- Average time between transactions (gap calculation)
-      -- SAFE_DIVIDE prevents "divide by zero" crashes if a user only has 1 active day.
+       -- Average gap between transactions; default to 0 when only one active day
       IFNULL(
         SAFE_DIVIDE(
           DATE_DIFF(MAX(transaction_date), MIN(transaction_date), DAY),
           NULLIF(COUNT(DISTINCT transaction_date) - 1, 0)),
         0) AS avg_days_between_tx,
       
-      -- Financial totals
+       -- Monthly financial totals
       SUM(total_amount_usd) AS monthly_amount_usd,
       SUM(funding_transactions_count) AS monthly_funding_tx,
       SUM(spending_transactions_count) AS monthly_spending_tx
@@ -33,13 +31,13 @@ WITH
   ),
 
   Feature_Depth AS (
-    -- STEP 2: Aggregate feature usage and split Funding vs. Spending amounts
+    -- Feature usage and funding/spending split; requires staging for direction and type
     -- We must go back to the staging layer to look at specific transaction types and directions.
     SELECT
       user_id,
       DATE_TRUNC(transaction_date, MONTH) AS activity_month,
       
-      -- How many different types of features did this user touch this month?
+      -- Number of distinct transaction features used
       COUNT(DISTINCT transactions_type) AS distinct_features_used,
 
       -- Calculate inbound money (Funding)
@@ -60,7 +58,7 @@ WITH
     -- Note: We group ONLY by user and month, so the aggregations above apply across all transaction types.
   )
 
--- STEP 3: Join the tables and calculate final derived KPIs
+--  Join the tables and calculate final derived KPIs
 SELECT
   -- Base Engagement Metrics
   m.user_id,
@@ -100,5 +98,5 @@ FROM Monthly_Aggregates m
 LEFT JOIN Feature_Depth f
   ON m.user_id = f.user_id
   AND m.activity_month = f.activity_month
-WHERE m.activity_month < '2019-05-01' -- Time-bound the dataset (e.g., exclude incomplete future months)
+WHERE m.activity_month < '2019-05-01' -- Exclude incomplete future months
 ORDER BY m.user_id, m.activity_month;
