@@ -1,42 +1,42 @@
 SELECT 
-    -- 1. Core Identifiers
+    --  basic identifiers
     user_id,
     created_date,
     
-    -- 2. Date Formatting & Extraction 
+    -- date fields — mostly here so we can group by day/month/year in Looker Studio
     -- (Used for grouping in BI tools like Looker Studio)
-    DATE(created_date) AS transaction_date, -- Strips time for daily grouping
-    FORMAT_TIMESTAMP('%B', created_date) AS month, -- e.g., 'January'
-    FORMAT_TIMESTAMP('%Y', created_date) AS year, -- e.g., '2019'
-    FORMAT_TIMESTAMP('%B %Y', created_date) AS month_yr, -- e.g., 'January 2019'
+    DATE(created_date) AS transaction_date, -- drop the time part so daily grouping works
+    FORMAT_TIMESTAMP('%B', created_date) AS month, --  'January'
+    FORMAT_TIMESTAMP('%Y', created_date) AS year, --  '2019'
+    FORMAT_TIMESTAMP('%B %Y', created_date) AS month_yr, --  'January 2019'
     
-    -- 3. Transaction Details
+    -- transaction info
     transaction_id,
     transactions_type,
     transactions_currency,
     amount_usd,
     
-    -- 4. Window Function: Daily Transaction Count
-    -- Counts total transactions per user per day WITHOUT collapsing the rows.
-    -- (e.g., If a user makes 3 transactions today, this column will show '3' on all 3 rows)
+     -- how many txns this user made that day. note: this does NOT collapse rows,
+    -- so if a user made 3 txns today, all 3 rows still show up with '3' in this column
     COUNT(transaction_id) OVER (PARTITION BY user_id, DATE(created_date)) AS daily_transaction_count,
     
-    -- 5. Merchant Enrichment
+   -- merchant info
     ea_cardholderpresence,
     ea_merchant_mcc,
     ea_merchant_city,
     
-    -- Fixing ISO country code anomaly: 'ROM' is invalid, replacing with 'ROU' (Romania)
+     -- source data has 'ROM' for Romania which isn't a valid ISO code (should be 'ROU')
+    -- flagged it to the data team, they said just patch it here for now
     CASE 
         WHEN ea_merchant_country = 'ROM' THEN 'ROU' 
         ELSE ea_merchant_country 
     END AS ea_merchant_country,
     
-    -- 6. Transaction State & Direction
-    direction, -- Inflow vs Outflow
-    transactions_state, -- Completed, Declined, Pending, etc.
+    -- transaction state stuff
+    direction, -- inflow or outflow
+    transactions_state, -- completed, declined, pending, etc
 
 FROM `neo-bank-project-509212.raw_data.transactions`
 
--- 7. Data Cleaning: Filter out "dust" transactions (test or micro-transactions)
+ -- filter out the "dust" — test txns and tiny amounts that mess with the numbers
 WHERE amount_usd > 0.01
