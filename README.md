@@ -4,7 +4,7 @@ In this analysis, I explored user behavior and financial trends for a Neo-Bank p
 
 ## Executive Summary:
 
-Using SQL in BigQuery, I modeled raw transaction and user lifecycle data into scalable staging and mart layers. By analyzing the data in Looker Studio, I discovered a critical business problem: while platform activity was booming (transaction volume grew 70x), users were spending more than they deposited, resulting in a projected -$46M cash flow gap. Furthermore, the data revealed that "Multi-Transaction Type" users were 5x stickier than "Single-Transaction Type" users. To solve the funding gap, I trained a Random Forest Classifier in Python to predict which users were likely to become "Net Spenders." The final recommendation to the Board was to target the 11.3% of single-feature users with cross-selling campaigns and funding incentives to close the gap.
+Using SQL in BigQuery, as group we modeled raw transaction and user lifecycle data into scalable staging and mart layers. By analyzing the data in Looker Studio, We discovered a critical business problem: while platform activity was booming (transaction volume grew 70x), users were spending more than they deposited, resulting in a projected -$46M cash flow gap. Furthermore, the data revealed that "Multi-Transaction Type" users were 5x stickier than "Single-Transaction Type" users. To solve the funding gap, I trained a Random Forest Classifier in Python to predict which users were likely to become "Net Spenders." The final recommendation to the Board was to target the 11.3% of single-feature users with cross-selling campaigns and funding incentives to close the gap.
 
 ## Business Problem:
 
